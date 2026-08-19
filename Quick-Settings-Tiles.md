@@ -93,25 +93,137 @@ Configure your custom DNS hostnames from the Networks settings screen.
 
 ---
 
-## Tile Architecture
+## Tile Architecture & Lifecycle
 
 All Essentials tiles extend `BaseTileService`:
 
 ```
-BaseTileService
-├── getTileState()      — Returns ACTIVE / INACTIVE / UNAVAILABLE
-├── getTileSubtitle()   — Returns subtitle string (e.g., timer remaining)
-└── getTileIcon()       — Returns dynamic icon resource
+BaseTileService (TileService)
+├── onTileClick()         — Background execution logic for toggle/action
+├── getTileState()        — Returns ACTIVE / INACTIVE / UNAVAILABLE
+├── getTileLabel()        — Returns tile label string
+├── getTileSubtitle()     — Returns subtitle string (e.g., On/Off, timer remaining)
+├── getTileIcon()         — Returns dynamic icon resource
+├── hasFeaturePermission()— Checks required permissions
+└── isDeviceSupported()   — Verifies hardware / OEM support
 ```
 
-`QsTileRegistry` manages all tile entries and provides state queries for the tile manager UI.
+`BaseTileService` provides automatic haptic feedback, asynchronous coroutine dispatching on click, fallback to Shizuku/root shell for setting adjustments (`getSecureInt`, `putSecureInt`, `getGlobalInt`, `putGlobalInt`), and processing state animations.
+
+---
+
+## Contributor Guide: How to Add a New QS Tile
+
+Adding a Quick Settings tile to Essentials involves 6 core steps across the codebase:
+
+### 1. Create the Service Class (`services/tiles/`)
+Create a new Kotlin class in `app/src/main/java/com/sameerasw/essentials/services/tiles/YourTileService.kt` extending `BaseTileService`:
+
+```kotlin
+package com.sameerasw.essentials.services.tiles
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
+import android.service.quicksettings.Tile
+import com.sameerasw.essentials.R
+
+class YourTileService : BaseTileService() {
+
+    override fun getTileLabel(): String = getString(R.string.tile_your_feature)
+
+    override fun getTileSubtitle(): String {
+        return if (isFeatureEnabled()) getString(R.string.on) else getString(R.string.off)
+    }
+
+    override fun hasFeaturePermission(): Boolean {
+        return checkCallingOrSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+    }
+
+    override fun getTileIcon(): Icon? {
+        val iconRes = if (isFeatureEnabled()) R.drawable.rounded_feature_on_24 else R.drawable.rounded_feature_off_24
+        return Icon.createWithResource(this, iconRes)
+    }
+
+    override fun getTileState(): Int {
+        return if (isFeatureEnabled()) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+    }
+
+    override fun onTileClick() {
+        val newState = if (isFeatureEnabled()) 0 else 1
+        putSecureInt("your_secure_setting_key", newState)
+    }
+
+    private fun isFeatureEnabled(): Boolean {
+        return getSecureInt("your_secure_setting_key", 0) == 1
+    }
+}
+```
+
+### 2. Declare in `AndroidManifest.xml`
+Add the service declaration under `<application>`:
+
+```xml
+<service
+    android:name=".services.tiles.YourTileService"
+    android:exported="true"
+    android:icon="@drawable/rounded_your_feature_24"
+    android:label="@string/tile_your_feature"
+    android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+    <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+    </intent-filter>
+    <meta-data
+        android:name="android.service.quicksettings.TILE_CATEGORY"
+        android:value="android.service.quicksettings.CATEGORY_UTILITIES" />
+</service>
+```
+
+### 3. Add String Resources (`res/values/strings.xml`)
+Define localized strings for title and about description:
+
+```xml
+<string name="tile_your_feature">Your Feature</string>
+<string name="about_desc_your_feature">Description explaining what your feature tile does.</string>
+```
+
+### 4. Register in `QsTileRegistry.kt` (Discovery & Favorite Widget)
+Add the entry to `QsTileRegistry.ALL_TILES`:
+
+```kotlin
+QsTileEntry(
+    titleRes = R.string.tile_your_feature,
+    iconRes = R.drawable.rounded_your_feature_24,
+    serviceClass = YourTileService::class.java
+),
+```
+
+> **Note**: `QsTileRegistry` powers the **Favorite QS Tiles Glance Widget** (`QsTilesWidget`) and lock screen shortcuts. Standard `BaseTileService` implementations have their active state, icon, and subtitles queried dynamically via reflection.
+
+### 5. Support Headless Widget Clicks (`QsTileActionRouter.kt`)
+When tapped from the **Favorite QS Tiles Glance Widget**, actions route through `QsTileActionRouter`. Standard `BaseTileService` classes are executed headlessly by default. If your tile triggers an external service, controller, or custom flow, add an explicit branch in `QsTileActionRouter.kt`.
+
+### 6. Register in Quick Settings Tiles UI (`QuickSettingsTilesSettingsUI.kt`)
+All tiles MUST be listed in the in-app tile manager screen so users can view permissions and tap **"Add"** to install them via `StatusBarManager.requestAddTileService()`:
+
+```kotlin
+QSTileInfo(
+    titleRes = R.string.tile_your_feature,
+    iconRes = R.drawable.rounded_your_feature_24,
+    serviceClass = YourTileService::class.java,
+    permissionKeys = listOf("WRITE_SECURE_SETTINGS"), // "SHIZUKU", "ROOT", "ACCESSIBILITY", or emptyList()
+    aboutDescription = R.string.about_desc_your_feature,
+    categoryRes = R.string.cat_utils // e.g., R.string.cat_visuals, R.string.cat_privacy
+)
+```
 
 ---
 
 ## In-App Tile Manager
 
-The Quick Settings Tiles settings screen in Essentials shows:
-- All available tiles with their icons and descriptions
-- Current active state of each tile
-- Quick "Add" button using `StatusBarManager.requestAddTileService()` (Android 13+)
-- Permission status for each tile's requirements
+The Quick Settings Tiles settings screen in Essentials (`QuickSettingsTilesSettingsUI.kt`) provides:
+- All available tiles categorized with their icons, descriptions, and about bottom sheets
+- Real-time active state queries
+- Quick **"Add"** button using `StatusBarManager.requestAddTileService()` (Android 13+)
+- Interactive permission cards & guidance sheets for required permissions
+
