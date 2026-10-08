@@ -26,6 +26,7 @@ Welcome to the official wiki for **Essentials** — a powerful, permission-respe
 - [[Watch]] — Calendar sync, lock from watch, watch controls, sound mode sync
 - [[Quick-Settings-Tiles]] — All 25+ QS tiles explained
 - [[DIY-Automation]] — Build your own triggers and automations
+- [[External-Control-and-Integrations]] — Control Essentials via Tasker, MacroDroid, ADB, and App Functions
 - [[App-Freezing]] — Freeze rarely-used apps to save power
 - [[Watermark-and-Tools]] — Watermark, daily wallpaper, location reached, maps power saving
 
