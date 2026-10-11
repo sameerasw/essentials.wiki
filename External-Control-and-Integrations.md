@@ -8,21 +8,35 @@ Essentials provides robust interfaces for external automation apps (like **Taske
 
 | Method | Best For | Requirement |
 |---|---|---|
-| **Broadcast Intents** | Tasker, MacroDroid, ADB scripts, Quick shell triggers | External Control Permission (`com.sameerasw.essentials.permission.EXTERNAL_CONTROL`) or normal Broadcast |
+| **Broadcast Intents** | Tasker, MacroDroid, ADB scripts, Quick shell triggers | External Control Permission (`com.sameerasw.essentials.permission.EXTERNAL_CONTROL`), or an External control token for apps that cannot hold the permission |
 | **Content Provider** | Direct queries, state checking, read/write via content URI | Read/Write access via Provider URI |
 | **App Functions (Android 16+)** | System Assistant, AI Agents, App Function Manager | `android.permission.BIND_APP_FUNCTION_SERVICE` |
 
 ---
 
-## 📡 1. Broadcast Intent API (`ExternalActionReceiver`)
+## 📡 1. Broadcast Intent API
 
-Essentials exposes an exported broadcast receiver that listens for the action `com.sameerasw.essentials.action.EXTERNAL_CONTROL`.
+Essentials exposes two exported broadcast receivers for the action `com.sameerasw.essentials.action.EXTERNAL_CONTROL`. Both accept the same extras. They differ in how the sender is authorised.
+
+| Receiver | Class | Authorisation | Use for |
+|---|---|---|---|
+| Permission receiver | `com.sameerasw.essentials.external.ExternalActionReceiver` | Sender must hold `com.sameerasw.essentials.permission.EXTERNAL_CONTROL` | Apps that declare the permission in their manifest |
+| Token receiver | `com.sameerasw.essentials.external.ExternalTokenActionReceiver` | `token` extra must match the External control token | **Tasker, MacroDroid, Automate** and other apps that cannot hold the permission |
 
 ### Receiver Details
 - **Action:** `com.sameerasw.essentials.action.EXTERNAL_CONTROL`
-- **Component / Class:** `com.sameerasw.essentials.external.ExternalActionReceiver`
 - **Package:** `com.sameerasw.essentials` (or `com.sameerasw.essentials.debug` / `com.sameerasw.essentials.foss`)
-- **Permission:** `com.sameerasw.essentials.permission.EXTERNAL_CONTROL`
+- **Class:** one of the two above
+
+> ⚠️ Automation apps such as Tasker do not request the External Control permission, and it cannot be granted to them. Android silently drops broadcasts from apps that do not hold it, so use the token receiver for them.
+
+### Setting up the External control token
+1. Open **Essentials ➔ Settings** and find **External control token**.
+2. Tap the refresh button to generate a random token, or type your own.
+3. Tap save. Without a saved token the token receiver ignores every request.
+4. Add the token to your intent as the `token` extra.
+
+Treat the token like a password. Anyone who knows it can change Essentials settings, and you can replace it at any time to revoke access.
 
 ### Extras Specification
 
@@ -31,6 +45,7 @@ Essentials exposes an exported broadcast receiver that listens for the action `c
 | `path` | `String` | Target routing path (`settings/<key>` or `location_alarm`) | `settings/island_enabled`, `location_alarm` |
 | `action` | `String` | Action operation to perform | `update`, `toggle`, `start`, `stop` |
 | `value` | `String` | Value to set (for `update` action) | `"true"`, `"false"`, `"100"`, `"unlocked"` |
+| `token` | `String` | External control token (token receiver only) | The token saved in Settings |
 
 ---
 
@@ -70,25 +85,30 @@ settings/<preference_key>
 2. Configure the action:
    - **Action:** `com.sameerasw.essentials.action.EXTERNAL_CONTROL`
    - **Package:** `com.sameerasw.essentials`
-   - **Class:** `com.sameerasw.essentials.external.ExternalActionReceiver`
+   - **Class:** `com.sameerasw.essentials.external.ExternalTokenActionReceiver`
    - **Target:** `Broadcast Receiver`
    - **Extra 1:** `path:settings/island_enabled`
    - **Extra 2:** `action:update`
    - **Extra 3:** `value:true` (or `value:false`)
+   - **Extra 4:** `token:<your External control token>`
 
 ### Example 2: Toggle Island State
 1. In Tasker, add action **Send Intent**:
    - **Action:** `com.sameerasw.essentials.action.EXTERNAL_CONTROL`
    - **Package:** `com.sameerasw.essentials`
+   - **Class:** `com.sameerasw.essentials.external.ExternalTokenActionReceiver`
    - **Target:** `Broadcast Receiver`
    - **Extra 1:** `path:settings/island_enabled`
    - **Extra 2:** `action:toggle`
+   - **Extra 3:** `token:<your External control token>`
 
 ---
 
 ## 💻 ADB Shell Examples
 
 You can execute these commands directly over USB, Wi-Fi debugging, or via Termux / Shizuku shell.
+
+To use the token receiver instead, add `-n com.sameerasw.essentials/.external.ExternalTokenActionReceiver --es token "<your token>"` to any of the commands below.
 
 ### Toggle & Update Settings via ADB
 ```bash
