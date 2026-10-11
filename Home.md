@@ -17,6 +17,7 @@ Welcome to the official wiki for **Essentials** — a powerful, permission-respe
 - [[Features-Overview]] — Full feature catalogue organized by category
 - [[Sound-and-Haptics]] — Sound mode tile, call vibrations, safe volume
 - [[Display-and-Visual]] — AOD, status bar icons, caffeinate, screen refresh rate, smart pixels, lock screen clock
+- [[Island-Providers]] — Connect apps like Overcast to the island, and build your own provider
 - [[Notifications-and-Alerts]] — Notification lighting, flashlight pulse, snooze system notifications, notification snoozing
 - [[Security-and-Privacy]] — App lock, screen locked security, shut-up, lockdown mode
 - [[Input-and-Actions]] — Button remap, flashlight, keyboard, pocket mode
@@ -35,6 +36,7 @@ Welcome to the official wiki for **Essentials** — a powerful, permission-respe
 - [[Feature-Registry]] — How features are registered and discovered
 - [[Services-and-Background]] — Background services, tile services, and workers
 - [[File-Structure]] — Full package and directory layout
+- [[Island-Providers]] — The island provider SDK for other apps
 - [Android Settings Reference](https://github.com/sameerasw/essentials/blob/main/docs/android_settings_reference.md) — Every Android secure/system setting
 
 ---
