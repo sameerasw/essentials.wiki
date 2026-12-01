@@ -31,21 +31,65 @@ Essentials exposes two exported broadcast receivers for the action `com.sameeras
 > ⚠️ Automation apps such as Tasker do not request the External Control permission, and it cannot be granted to them. Android silently drops broadcasts from apps that do not hold it, so use the token receiver for them.
 
 ### Setting up the External control token
-1. Open **Essentials ➔ Settings** and find **External control token**.
+1. Open **Essentials ➔ Settings ➔ Permissions** and find **External control token**.
 2. Tap the refresh button to generate a random token, or type your own.
 3. Tap save. Without a saved token the token receiver ignores every request.
 4. Add the token to your intent as the `token` extra.
 
-Treat the token like a password. Anyone who knows it can change Essentials settings, and you can replace it at any time to revoke access.
+Treat the token like a password. Anyone who knows it can change Essentials settings, and you can replace it at any time to revoke access. After 5 requests with a wrong token, the token receiver ignores everything for 1 minute.
 
 ### Extras Specification
 
 | Extra Key | Type | Description | Values / Examples |
 |---|---|---|---|
-| `path` | `String` | Target routing path (`settings/<key>` or `location_alarm`) | `settings/island_enabled`, `location_alarm` |
-| `action` | `String` | Action operation to perform | `update`, `toggle`, `start`, `stop` |
+| `path` | `String` | Target routing path (see [Available paths](#-available-paths)) | `settings/island_enabled`, `modes/<mode id>`, `caffeinate`, `tile/flashlight` |
+| `action` | `String` | Action operation to perform | `update`, `toggle`, `on`, `off`, `start`, `stop`, `trigger` |
 | `value` | `String` | Value to set (for `update` action) | `"true"`, `"false"`, `"100"`, `"unlocked"` |
 | `token` | `String` | External control token (token receiver only) | The token saved in Settings |
+
+---
+
+## 🧭 Available Paths
+
+| Path | What it controls | Actions | `update` value |
+|---|---|---|---|
+| `settings/<key>` | Any Boolean or number setting | `update`, `toggle` (Booleans) | Matches the setting's type |
+| `modes/<mode id>` | A Mode (Android 15+) | `on`, `off`, `toggle`, `update` | `true` / `false` |
+| `caffeinate` | Caffeinate | `on`, `off`, `toggle`, `update` | `true` / `false` |
+| `tile/<name>` | Runs a Quick Settings tile's action | `toggle`, `trigger` | — |
+| `location_alarm` | Location alarms | `start` (with `id` extra), `stop` | — |
+
+---
+
+## 🌙 Controlling Modes
+
+Turn a Mode on, off or toggle it from Tasker, MacroDroid or ADB. Requires Android 15 or newer.
+
+### Getting a Mode's ID
+1. Open the Mode in **Essentials ➔ Modes**.
+2. Tap **Copy mode ID** and paste it into your automation.
+
+IDs stay the same if you rename the Mode. Disabled Modes and unknown IDs are ignored. Modes linked to a system Mode also need Shizuku.
+
+### Tasker / MacroDroid
+- **Action:** `com.sameerasw.essentials.action.EXTERNAL_CONTROL`
+- **Package:** `com.sameerasw.essentials`
+- **Class:** `com.sameerasw.essentials.external.ExternalTokenActionReceiver`
+- **Target:** `Broadcast Receiver`
+- **Extra 1:** `path:modes/<mode id>`
+- **Extra 2:** `action:toggle` (or `on` / `off`)
+- **Extra 3:** `token:<your External control token>`
+
+In MacroDroid use **Send Intent**, set the target to **Broadcast**, and add the same action, package, class and extras.
+
+### ADB
+```bash
+am broadcast -n com.sameerasw.essentials/.external.ExternalTokenActionReceiver \
+  -a com.sameerasw.essentials.action.EXTERNAL_CONTROL \
+  --es token "<your token>" \
+  --es path "modes/<mode id>" \
+  --es action "toggle"
+```
 
 ---
 
@@ -130,6 +174,19 @@ am broadcast -a com.sameerasw.essentials.action.EXTERNAL_CONTROL \
   --es action "toggle"
 ```
 
+### Caffeinate & Tiles via ADB
+```bash
+# Toggle Caffeinate
+am broadcast -a com.sameerasw.essentials.action.EXTERNAL_CONTROL \
+  --es path "caffeinate" \
+  --es action "toggle"
+
+# Run the Flashlight tile's action
+am broadcast -a com.sameerasw.essentials.action.EXTERNAL_CONTROL \
+  --es path "tile/flashlight" \
+  --es action "trigger"
+```
+
 ### Location Alarm Actions via ADB
 ```bash
 # Start location alarm for a specific alarm ID
@@ -169,6 +226,26 @@ content update --uri content://com.sameerasw.essentials.external/settings/island
 content query --uri content://com.sameerasw.essentials.external/location_alarm/list
 ```
 *Returns cursor with columns `id`, `name`, `latitude`, `longitude`, `radius`, `isEnabled`, `isPaused`, `lastTravelled`, `isActive`, `iconResName`.*
+
+### Querying Modes
+```bash
+content query --uri content://com.sameerasw.essentials.external/modes
+```
+*Returns cursor with columns `id`, `name`, `enabled`, `active`. Add `/<mode id>` to the URI for a single Mode.*
+
+### Other Queries
+```bash
+# Caffeinate state (column: active)
+content query --uri content://com.sameerasw.essentials.external/caffeinate
+
+# Names usable with tile/<name>
+content query --uri content://com.sameerasw.essentials.external/tile
+```
+
+### Running Actions
+```bash
+content call --uri content://com.sameerasw.essentials.external --method action --arg "modes/<mode id>" --extra action:s:toggle
+```
 
 ---
 
