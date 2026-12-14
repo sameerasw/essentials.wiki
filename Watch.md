@@ -32,6 +32,13 @@ Periodically syncs all phone calendars to your WearOS watch so your events stay 
 - Sync interval is managed by WorkManager constraints (network/battery state)
 - Requires `READ_CALENDAR` to access your phone's calendar data
 
+### When events show on the watch
+In the phone app's watch settings, open **Complications**. There, **Show upcoming events in** applies to the watch face, the Glance complication and the calendar complication:
+- **today** (default): upcoming and ongoing events
+- **Now**: only events in progress, with no notice beforehand
+
+The watch's upcoming-events tile and schedule screen are not affected.
+
 ---
 
 ## Lock from Watch

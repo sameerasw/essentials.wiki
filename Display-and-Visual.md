@@ -37,6 +37,12 @@ Toggle and configure Android's built-in Always on Display (AOD) feature. Sets th
 
 ---
 
+## Calendar event timing
+
+The Island, Status Glance and Live Updates share the **Show upcoming events in** option, which sets how far ahead events appear. Choose **Now** to show an event only while it is happening. Live Updates also has its own lead time with the same **Now** choice. An event can take up to about a minute to appear after it starts.
+
+---
+
 ## Status Bar Icons
 
 **ID:** `Statusbar icons`  

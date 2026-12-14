@@ -51,8 +51,38 @@ The DIY system is built around:
 | **Send notification** | Show a custom notification |
 | **Run shell command** | Execute an ADB shell command (requires Shizuku/Root) |
 | **Launch app** | Open a specific app |
+| **External app** | Run another app's shortcut or send it a broadcast. See [External app action](#external-app-action) |
 | **Set system setting** | Write a value to Secure/System/Global settings |
 | **Wait** | Pause before the next action (delay in seconds) |
+
+---
+
+## External app action
+
+Use **External app** (under **Apps**) to hand off to Tasker, MacroDroid, Automate or any other app. Like other actions, it can be assigned to gestures such as a Duo double tap, not only to DIY rules.
+
+### Shortcut
+
+Pick an app from the list, then pick one of its shortcuts. The list shows apps that offer launcher-style shortcuts, for example Tasker's task shortcut. If an app does not appear, or returns a shortcut Essentials cannot use, use a broadcast instead.
+
+### Broadcast
+
+| Field | What to enter |
+|---|---|
+| **Intent action** | Any text your automation app listens for, such as `duo.doubletap` |
+| **Package name (optional)** | Send only to this app, e.g. `com.arlosoft.macrodroid` |
+
+No extras are sent.
+
+**MacroDroid:** create a macro with the **Intent Received** trigger, enter the same action, then add your actions.
+
+**Tasker:** create a profile with the **Intent Received** event, enter the same action, then link your task.
+
+### Sharing
+
+Shared and imported automations drop shortcut targets, since they can hold personal data or launch something you did not choose. Pick the shortcut again after importing. Broadcast actions are kept, except ones that start with `com.sameerasw.essentials`.
+
+For the other direction, where an app controls Essentials, see [[External-Control-and-Integrations]].
 
 ---
 

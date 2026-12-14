@@ -2,6 +2,8 @@
 
 Essentials provides robust interfaces for external automation apps (like **Tasker**, **MacroDroid**, **Automate**), custom ADB scripts, and system integrations (like **Android 16 App Functions**) to control settings, toggle features, query state, and trigger workflows programmatically.
 
+> To have Essentials trigger another app instead, use the [External app action](DIY-Automation#external-app-action).
+
 ---
 
 ## 🚀 Integration Overview
